@@ -41,6 +41,7 @@ jobs:
         run: |
           node --check preview/engine.js
           node --check preview/app.js
+          node --check preview/verify-receipts.mjs
 
       - name: Run JS mirror unit tests
         run: node --test preview/test-engine.mjs

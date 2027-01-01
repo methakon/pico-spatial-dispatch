@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GENESIS_HASH, SpatialDispatchEngine, canonicalPayload, sha256Hex } from "./engine.js";
+import { verifyEnvelope } from "./verify-receipts.mjs";
 
 function fixedEngine() {
   let n = 0;
@@ -91,4 +92,28 @@ test("exports valid v1 JSON envelope", async () => {
   assert.equal(parsed.valid, true);
   assert.equal(parsed.length, 1);
   assert.equal(parsed.receipts[0].operator, "alice");
+});
+
+test("offline verifier validates intact envelopes and rejects tampered ones", async () => {
+  const engine = fixedEngine();
+  engine.stage("rollback", "payments-api", "alice");
+  await engine.confirm();
+  const envelope = JSON.parse(await engine.exportReceiptsJson());
+
+  const ok = await verifyEnvelope(envelope);
+  assert.equal(ok.valid, true);
+  assert.equal(ok.length, 1);
+
+  const badSchema = await verifyEnvelope({ ...envelope, schema: "wrong/v0" });
+  assert.equal(badSchema.valid, false);
+  assert.match(badSchema.reason, /^UNSUPPORTED_SCHEMA/);
+
+  const badHash = {
+    ...envelope,
+    receipts: [{ ...envelope.receipts[0], operator: "mallory" }],
+  };
+  const tampered = await verifyEnvelope(badHash);
+  assert.equal(tampered.valid, false);
+  assert.equal(tampered.brokenIndex, 0);
+  assert.match(tampered.reason, /^HASH_MISMATCH/);
 });

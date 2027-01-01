@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test-engine.mjs"
+    "test": "node --test test-engine.mjs",
+    "verify": "node verify-receipts.mjs"
   }
 }

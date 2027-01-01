@@ -66,6 +66,7 @@ gradle :core:run
 
 ```bash
 node --test preview/test-engine.mjs
+node preview/verify-receipts.mjs pico-spatial-dispatch-receipts.json
 python3 -m http.server 8098 --directory preview
 ```
 
