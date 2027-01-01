@@ -1,66 +1,97 @@
 # PICO Spatial Dispatch
 
-Policy-gated spatial incident command board scaffold for **Build with AI — PICO Space Program** (`https://pico-space-program.devpost.com/`, deadline **Feb 1, 2027, 12:00 PM PST**).
+[![CI](https://github.com/methakon/pico-spatial-dispatch/actions/workflows/ci.yml/badge.svg)](https://github.com/methakon/pico-spatial-dispatch/actions/workflows/ci.yml)
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF.svg)
 
-It brings the same safety contract used across the dispatch suite to PICO OS 6 Spatial UI panels:
-1. **Policy gate before execution:** rollback actions are blocked when a service's error rate is at or below its threshold.
-2. **Staged two-step confirmation:** actions stage against an `expectedVersion` and require explicit confirm or cancel before mutating state.
-3. **Tamper-evident audit trail:** every confirmed execution mints a SHA-256 hash-chained receipt anchored at a 64-zero genesis hash.
+Policy-gated spatial incident command board for **Build with AI — PICO Space Program** (`https://pico-space-program.devpost.com/`, deadline **Feb 1, 2027, 12:00 PM PST**).
 
-## Important Caveats Before Submitting
+It enforces the same safety contract across **Kotlin JVM (`:core`)**, **PICO OS 6 Spatial UI (`:android:app`)**, and a **zero-GPU browser preview (`preview/`)**:
+1. **Policy gate before staging:** rollbacks are blocked when error rate is within SLO (`errorRatePct <= maxErrorRatePct`); pause/resume validate current service state.
+2. **Two-step confirmation with optimistic concurrency:** actions stage against `expectedVersion` and reject stale writes (`STALE_VERSION`) if telemetry changes before confirmation.
+3. **Tamper-evident audit trail:** every confirmed execution appends a SHA-256 hash-chained receipt anchored at a 64-zero genesis hash, using the exact canonical payload `prevHash|receiptId|action|targetId|operator|ts`.
 
-- **Cash prize eligibility:** India is **excluded from individual cash prizes** under the PICO Space Program rules. To claim cash prizes, form a team whose eligible team lead resides in an approved jurisdiction (e.g., US, UK, EU, or Canada excluding Quebec).
-- **Local hardware note:** Low-memory or legacy GPUs (such as GeForce GT 730 on `nouveau` with 15 GiB RAM) cannot run the local PICO XR emulator smoothly. Use the zero-GPU HTML preview for fast iteration and test the full PICO Spatial build on a capable workstation or physical PICO device.
+![PICO Spatial Dispatch zero-GPU preview](docs/spatial-board-preview.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    P1["Panel 01: Telemetry & Triggers"] --> E["SpatialDispatchEngine (:core)"]
+    E -->|POLICY_BLOCKED| P2["Panel 02: Policy Gate & Confirm"]
+    E -->|STAGED + expectedVersion| P2
+    P2 -->|Confirm / Cancel| E
+    E -->|STALE_VERSION check| P2
+    E -->|EXECUTED + SHA-256 receipt| P3["Panel 03: Audit Receipts & Verifier"]
+    P3 -->|verifyChainDetailed| R["VALID / brokenIndex + reason"]
+```
 
 ## Project Structure
 
 ```text
-android/app/
-  build.gradle.kts                                         # Reference PICO Spatial SDK (BOM 6.3.4) config
-  src/main/java/dev/lekh/picodispatch/core/
-    SpatialDispatchEngine.kt                               # Pure Kotlin policy gate + SHA-256 chain engine
-  src/test/java/dev/lekh/picodispatch/core/
-    SpatialDispatchEngineTest.kt                           # JUnit 4 tests for gating, confirm/cancel, tamper detection
-preview/
-  index.html                                               # Zero-GPU floating glass spatial panel preview
+core/                                      # Pure Kotlin JVM module (CI-compiled & tested)
+  build.gradle.kts
+  src/main/kotlin/dev/lekh/picodispatch/core/
+    SpatialDispatchEngine.kt               # Policy gate, OCC staging, SHA-256 chain & JSON export
+    DispatchCli.kt                         # Runnable JVM CLI demo (`:core:run`)
+  src/test/kotlin/dev/lekh/picodispatch/core/
+    SpatialDispatchEngineTest.kt           # 8 JUnit 4 tests (deterministic hash, OCC, tamper index)
+android/app/                               # PICO OS 6 Spatial SDK module (opt-in via pico-cli)
+  build.gradle.kts                         # Depends on :core + com.pico.spatial:bom:6.3.4
+  src/main/AndroidManifest.xml
+  src/main/java/dev/lekh/picodispatch/
+    SpatialDispatchApp.kt                  # SpatialApp.init() entry point
+    ui/DispatchPanels.kt                   # Reference 3-panel Planar WindowContainer layout
+preview/                                   # Zero-GPU interactive glass panel mirror
+  engine.js                                # Browser/Node ES module matching :core hash contract
+  app.js                                   # DOM wiring, spike/conflict/tamper controls, JSON export
+  index.html
   styles.css
-  app.js                                                   # Browser mirror of SpatialDispatchEngine using Web Crypto
-.github/workflows/ci.yml                                   # JS syntax check + basic secret scan
+  test-engine.mjs                          # 7 Node unit tests verifying canonical parity
+docs/
+  spatial-board-preview.png                # Headless Chrome screenshot of the preview
+.github/workflows/ci.yml                   # Kotlin :core:test + :core:run + JS tests + secret scan
 ```
 
-## Quick Start: Zero-GPU Spatial Preview
+## Quick Start
 
-Open `preview/index.html` directly or serve it locally:
+### 1. Run the Kotlin core tests & CLI demo (no headset required)
 
 ```bash
+gradle :core:test
+gradle :core:run
+```
+
+### 2. Run the zero-GPU spatial preview & JS parity tests
+
+```bash
+node --test preview/test-engine.mjs
 python3 -m http.server 8098 --directory preview
 ```
 
-Then visit `http://127.0.0.1:8098/`:
-- Try clicking **Stage Rollback** on `auth-gateway` (healthy) — blocked by the policy gate.
-- Click **Stage Rollback** on `payments-api` (degraded) — stages the action, then **Confirm** to execute and append a SHA-256 receipt.
-
-Check JS syntax:
-
-```bash
-node --check preview/app.js
-```
+Open `http://127.0.0.1:8098/`:
+- Click **Stage Rollback** on `auth-gateway` (healthy) → `POLICY_BLOCKED`.
+- Click **Inject Spike** on a healthy service to push it over SLO, then **Stage Rollback** → **Confirm Execute** (`Enter`) or **Cancel Staged** (`Esc`).
+- While staged, click **Simulate Stale Conflict** then **Confirm Execute** → `STALE_VERSION`.
+- After executing actions, click **Tamper Test** to mutate a receipt and watch the verifier pinpoint the exact `brokenIndex` (`HASH_MISMATCH`), or **Export JSON** (`pico-spatial-dispatch/v1`).
 
 ## Wiring Into the Official PICO Spatial SDK (`pico-cli`)
 
-`android/app/build.gradle.kts` is a reference Gradle configuration pinning `com.pico.spatial:bom:6.3.4` (`core`, `foundation`, and `ui:{foundation,platform,design}`). To bootstrap the full Android wrapper and vendor Maven repositories from your PICO SDK install:
+`:android:app` is opt-in so CI and non-headset machines build `:core` cleanly without vendor Maven credentials. On a workstation with the PICO OS 6 SDK installed:
 
 ```bash
 pico-cli project create --sdk-type spatial --template planar
 pico-cli project configure
+gradle -PincludePicoAndroid=true :android:app:assembleDebug
 ```
 
-Then copy `android/app/src/main/java/dev/lekh/picodispatch/core/SpatialDispatchEngine.kt` and `SpatialDispatchEngineTest.kt` into the generated app module and bind your planar/spatial panel controls to `stage()`, `confirm()`, `cancel()`, and `verifyChain()`.
+`android/app/src/main/java/dev/lekh/picodispatch/ui/DispatchPanels.kt` provides the 3-panel `WindowContainer(style = WindowingStyle.Planar)` skeleton; uncomment and bind its widget calls to the exact `com.pico.spatial.ui.design` signatures generated by your `pico-cli` template version.
 
-## Verification
+## Program & Hardware Notes
 
-- JS syntax: `node --check preview/app.js`
-- Kotlin tests: run `./gradlew test` inside the `pico-cli`-generated Android project (with vendor Maven repositories configured).
+- **Cash prize eligibility:** Under the [Official Rules](https://pico-space-program.devpost.com/rules), individual cash-prize eligibility uses an allowlist (US, Canada excl. Quebec, EU/EEA, UK, Switzerland, Türkiye, and listed neighboring countries). Residents of India may participate on a team with an eligible Team Representative (prizes are awarded only to eligible members). Program **perks/AI credits** on `app.picospaceprogram.com` are open globally excluding comprehensive OFAC-sanctioned regions, while supplies last.
+- **Submission rule:** Full Devpost entries require an installable APK plus a `< 3 min` public YouTube demo.
+- **Hardware note:** Low-memory or legacy GPUs (e.g., GeForce GT 730 on `nouveau`, 15 GiB RAM) cannot run the local PICO XR emulator smoothly; develop and verify policy/audit logic via `:core` and `preview/`, then package the APK on a headset-capable machine.
 
 ## License
 

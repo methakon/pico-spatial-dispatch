@@ -1,0 +1,8 @@
+{
+  "name": "pico-spatial-dispatch-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test-engine.mjs"
+  }
+}

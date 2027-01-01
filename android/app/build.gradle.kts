@@ -1,10 +1,11 @@
 // Reference PICO Spatial SDK (PICO OS 6) Gradle configuration.
-// Run `pico-cli project create --sdk-type spatial --template planar` to generate
-// the full Android wrapper and vendor Maven repositories from your PICO SDK install.
+// Run `pico-cli project create --sdk-type spatial --template planar` and
+// `pico-cli project configure` to register vendor Maven repositories, then
+// build with `-PincludePicoAndroid=true`.
 
 plugins {
-    id("com.android.application") version "8.7.0"
-    id("org.jetbrains.kotlin.android") version "2.0.21"
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
 }
 
 android {
@@ -15,8 +16,8 @@ android {
         applicationId = "dev.lekh.picodispatch"
         minSdk = 32
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     compileOptions {
@@ -29,6 +30,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
+
     implementation(platform("com.pico.spatial:bom:6.3.4"))
     implementation("com.pico.spatial.core:core")
     implementation("com.pico.spatial.foundation:foundation")

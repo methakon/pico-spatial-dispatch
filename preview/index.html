@@ -3,40 +3,78 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PICO Spatial Dispatch — Zero-GPU Spatial Panel Preview</title>
+  <title>PICO Spatial Dispatch — Zero-GPU Spatial Command Board</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="room">
     <header class="hud-top">
       <div>
-        <div class="eyebrow">PICO Space Program &bull; Android / PICO Spatial SDK Preview</div>
-        <h1>Spatial Operations &amp; Risk Command Board</h1>
+        <div class="eyebrow">PICO OS 6 Spatial SDK &bull; Shared Kotlin Core Mirror &bull; Zero-GPU Preview</div>
+        <h1>PICO Spatial Dispatch</h1>
       </div>
-      <span id="chainBadge" class="badge ok">SHA-256 Chain: VALID (0)</span>
+      <div class="hud-badges">
+        <label class="operator-pill" for="operatorInput">
+          <span>Operator</span>
+          <input id="operatorInput" type="text" value="sre-lead" maxlength="24" />
+        </label>
+        <span id="chainBadge" class="badge ok">SHA-256 Chain: VALID (0)</span>
+      </div>
     </header>
 
-    <div class="spatial-stage">
+    <section class="kpi-strip" aria-label="Fleet summary">
+      <div class="kpi"><span class="kpi-label">Services</span><strong id="kpiTotal">4</strong></div>
+      <div class="kpi warn"><span class="kpi-label">Degraded (SLO Breach)</span><strong id="kpiDegraded">1</strong></div>
+      <div class="kpi"><span class="kpi-label">Paused</span><strong id="kpiPaused">0</strong></div>
+      <div class="kpi"><span class="kpi-label">Verified Receipts</span><strong id="kpiReceipts">0</strong></div>
+    </section>
+
+    <main class="spatial-stage">
       <section class="glass-panel left">
-        <h2>Panel 01 · Live Service Telemetry</h2>
+        <div class="panel-head">
+          <h2>Panel 01 &middot; Service Telemetry</h2>
+          <span class="pill-sub">Policy-gated actions</span>
+        </div>
         <div id="serviceCards" class="cards"></div>
       </section>
 
       <section class="glass-panel center">
-        <h2>Panel 02 · Policy Gate &amp; Confirm</h2>
-        <p class="note">Irreversible spatial actions require explicit confirmation inside this floating modal.</p>
+        <div class="panel-head">
+          <h2>Panel 02 &middot; Policy Gate &amp; Confirm</h2>
+          <span id="gateCode" class="code-tag">IDLE</span>
+        </div>
+        <p class="note">Irreversible spatial actions stage against an <code>expectedVersion</code> and require explicit confirmation (<code>Enter</code> confirm &middot; <code>Esc</code> cancel).</p>
         <div id="gateState" class="gate-box">Select a service action on Panel 01 to stage.</div>
+        <div id="stagedMeta" class="staged-meta" hidden></div>
         <div class="actions">
           <button id="btnConfirm" class="ok" type="button" disabled>Confirm Execute</button>
           <button id="btnCancel" class="sec" type="button" disabled>Cancel Staged</button>
+          <button id="btnConflict" class="ghost" type="button" disabled title="Simulates concurrent version bump before confirm">Simulate Stale Conflict</button>
         </div>
+
+        <h3 class="subhead">Activity Log</h3>
+        <ul id="eventLog" class="event-log"></ul>
       </section>
 
       <section class="glass-panel right">
-        <h2>Panel 03 · Audit Receipts</h2>
+        <div class="panel-head">
+          <h2>Panel 03 &middot; Audit Receipts</h2>
+          <span class="pill-sub">SHA-256 hash chain</span>
+        </div>
+        <div class="actions right-tools">
+          <button id="btnVerify" class="sec" type="button">Verify Chain</button>
+          <button id="btnTamper" class="danger" type="button" disabled>Tamper Test</button>
+          <button id="btnExport" class="sec" type="button">Export JSON</button>
+          <button id="btnReset" class="ghost" type="button">Reset</button>
+        </div>
         <ul id="receiptList" class="receipts"></ul>
       </section>
-    </div>
+    </main>
+
+    <footer class="hud-foot">
+      <span>Canonical hash: <code>prevHash|receiptId|action|targetId|operator|ts</code></span>
+      <span>Genesis: <code>0000…0000</code> (64 zeros) &bull; Schema: <code>pico-spatial-dispatch/v1</code></span>
+    </footer>
   </div>
   <script type="module" src="app.js"></script>
 </body>

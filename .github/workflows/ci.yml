@@ -6,7 +6,29 @@ on:
   pull_request:
 
 jobs:
-  verify:
+  kotlin-core:
+    name: Kotlin Core (:core:test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Compile Kotlin core and run JUnit 4 tests
+        run: gradle --no-daemon :core:test
+
+      - name: Smoke-run JVM CLI demo
+        run: gradle --no-daemon :core:run
+
+  preview-and-security:
+    name: Preview Tests & Secret Scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,8 +37,13 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check preview JavaScript syntax
-        run: node --check preview/app.js
+      - name: Check JavaScript syntax
+        run: |
+          node --check preview/engine.js
+          node --check preview/app.js
+
+      - name: Run JS mirror unit tests
+        run: node --test preview/test-engine.mjs
 
       - name: Basic secret scan
         run: |
