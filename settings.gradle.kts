@@ -1,24 +1,33 @@
 pluginManagement {
     repositories {
-        gradlePluginPortal()
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
         mavenCentral()
-        google()
+        gradlePluginPortal()
+        maven {
+            url = uri("https://artifact.bytedance.com/repository/Volcengine")
+            name = "Volcengine"
+        }
     }
 }
 
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        mavenCentral()
         google()
+        mavenCentral()
+        maven {
+            url = uri("https://artifact.bytedance.com/repository/Volcengine")
+            name = "Volcengine"
+        }
     }
 }
 
 rootProject.name = "pico-spatial-dispatch"
 include(":core")
-
-// Opt into the PICO OS 6 Android app module once vendor Maven repositories are
-// configured via `pico-cli project configure`.
-if (providers.gradleProperty("includePicoAndroid").orNull == "true") {
-    include(":android:app")
-}
+include(":android:app")
