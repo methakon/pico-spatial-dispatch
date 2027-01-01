@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check preview JavaScript syntax
+        run: node --check preview/app.js
+
+      - name: Basic secret scan
+        run: |
+          if grep -rnE "(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|mko_tkn_|otk_v1_|sk-[A-Za-z0-9]{20,}|BEGIN (RSA|OPENSSH|EC) PRIVATE KEY)" --exclude-dir=.git --exclude=ci.yml .; then
+            echo "Potential secret detected!"
+            exit 1
+          fi
+          echo "Secret scan clean."

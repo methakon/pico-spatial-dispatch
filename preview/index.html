@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PICO Spatial Dispatch — Zero-GPU Spatial Panel Preview</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="room">
+    <header class="hud-top">
+      <div>
+        <div class="eyebrow">PICO Space Program &bull; Android / PICO Spatial SDK Preview</div>
+        <h1>Spatial Operations &amp; Risk Command Board</h1>
+      </div>
+      <span id="chainBadge" class="badge ok">SHA-256 Chain: VALID (0)</span>
+    </header>
+
+    <div class="spatial-stage">
+      <section class="glass-panel left">
+        <h2>Panel 01 · Live Service Telemetry</h2>
+        <div id="serviceCards" class="cards"></div>
+      </section>
+
+      <section class="glass-panel center">
+        <h2>Panel 02 · Policy Gate &amp; Confirm</h2>
+        <p class="note">Irreversible spatial actions require explicit confirmation inside this floating modal.</p>
+        <div id="gateState" class="gate-box">Select a service action on Panel 01 to stage.</div>
+        <div class="actions">
+          <button id="btnConfirm" class="ok" type="button" disabled>Confirm Execute</button>
+          <button id="btnCancel" class="sec" type="button" disabled>Cancel Staged</button>
+        </div>
+      </section>
+
+      <section class="glass-panel right">
+        <h2>Panel 03 · Audit Receipts</h2>
+        <ul id="receiptList" class="receipts"></ul>
+      </section>
+    </div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
